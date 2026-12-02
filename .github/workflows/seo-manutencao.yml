@@ -39,6 +39,25 @@ jobs:
       - name: Regenerar feed RSS a partir dos artigos
         run: node ferramentas/gerar-feed.mjs
 
+      # security.txt (RFC 9116) precisa de data de validade futura: quando faltar
+      # menos de 60 dias, renova para +365 dias, sem intervenção humana.
+      - name: Renovar validade do security.txt
+        run: |
+          python3 - <<'PY'
+          import re, datetime
+          p = '.well-known/security.txt'
+          s = open(p, encoding='utf-8').read()
+          m = re.search(r'^Expires:\s*(\d{4}-\d{2}-\d{2})', s, re.M)
+          hoje = datetime.date.today()
+          if m and (datetime.date.fromisoformat(m.group(1)) - hoje).days >= 60:
+              print('security.txt válido até', m.group(1))
+          else:
+              nova = (hoje + datetime.timedelta(days=365)).isoformat() + 'T00:00:00.000Z'
+              s = re.sub(r'^Expires:.*$', 'Expires: ' + nova, s, flags=re.M) if m else s + 'Expires: ' + nova + '\n'
+              open(p, 'w', encoding='utf-8').write(s)
+              print('security.txt renovado até', nova)
+          PY
+
       - name: Configurar git
         run: |
           git config user.name "SEO Automação"
@@ -46,11 +65,11 @@ jobs:
 
       - name: Commit e push (somente se houver mudança)
         run: |
-          git add sitemap.xml feed.xml
+          git add sitemap.xml feed.xml .well-known/security.txt
           if git diff --cached --quiet; then
             echo "Sem alterações no sitemap/feed — nenhum commit necessário."
           else
-            git commit -m "chore(seo): atualiza sitemap e feed — $(date +%Y-%m-%d)"
+            git commit -m "chore(seo): atualiza sitemap, feed e security.txt — $(date +%Y-%m-%d)"
             # HEAD:main funciona em qualquer checkout (inclusive detached)
             # O main pode ter avançado enquanto o job rodava: reaplica o commit por cima e tenta de novo.
             enviado=0
