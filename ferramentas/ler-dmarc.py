@@ -5,7 +5,7 @@ import sys, glob, xml.etree.ElementTree as ET, datetime
 for f in glob.glob(sys.argv[1] + '/*.xml'):
     r = ET.parse(f).getroot()
     md = r.find('report_metadata'); pp = r.find('policy_published')
-    ini = datetime.datetime.fromtimestamp(int(md.findtext('date_range/begin'), datetime.timezone.utc)); fim = datetime.datetime.fromtimestamp(int(md.findtext('date_range/end'), datetime.timezone.utc))
+    ini = datetime.datetime.fromtimestamp(int(md.findtext('date_range/begin')), datetime.timezone.utc); fim = datetime.datetime.fromtimestamp(int(md.findtext('date_range/end')), datetime.timezone.utc)
     print('Org:', md.findtext('org_name'), '| período', ini, '→', fim)
     print('Política publicada:', {c.tag: c.text for c in pp})
     for rec in r.findall('record'):
